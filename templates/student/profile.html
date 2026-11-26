@@ -1,0 +1,26 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, field, csrf with context %}
+{% block title %}Profile · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profile and interests</h1><p class="muted">Your interests feed Smart Match. Update them any time.</p></div><a class="btn btn-soft" href="{{ url_for('student.card') }}">{{ icon('idcard', 16) }}Library card</a></div>
+<div class="grid cols-2 align-start">
+  <form method="post" class="card card-pad form-grid">
+    {{ csrf() }}<input type="hidden" name="action" value="details">
+    <h3 class="span2">Your details</h3>
+    {{ field('Full name', 'full_name', member.full_name, required=True, cls='span2') }}
+    {{ field('Email', 'email', member.email, 'email') }}{{ field('Phone', 'phone', member.phone, 'tel') }}
+    {{ field('Enrollment number', 'enrollment_no', member.enrollment_no) }}{{ field('Department', 'department', member.department) }}
+    {{ field('Year of study', 'year_of_study', member.year_of_study, cls='span2') }}
+    <fieldset class="span2"><legend class="label">Interests</legend><div class="chips">{% for c in cats %}<label class="chip-check"><input type="checkbox" name="interests" value="{{ c.id }}" {{ 'checked' if c.id in mine }}><span>{{ c.name }}</span></label>{% endfor %}</div></fieldset>
+    <button class="btn btn-primary span2">Save profile</button>
+  </form>
+  <form method="post" class="card card-pad form-grid">
+    {{ csrf() }}<input type="hidden" name="action" value="password">
+    <h3 class="span2">Change password</h3>
+    {{ field('Current password', 'current', '', 'password', True, cls='span2', attrs='autocomplete="current-password"') }}
+    {{ field('New password', 'new', '', 'password', True, 'At least 6 characters', 'autocomplete="new-password" minlength="6"') }}
+    {{ field('Repeat new password', 'new2', '', 'password', True, attrs='autocomplete="new-password"') }}
+    <button class="btn btn-primary span2">Update password</button>
+  </form>
+</div>
+{% endblock %}

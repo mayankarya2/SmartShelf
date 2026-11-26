@@ -1,0 +1,33 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, book_card, paging, empty with context %}
+{% block title %}Discover · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Discover</h1><p class="muted">{{ res.pager.total }} book{{ 's' if res.pager.total != 1 }}{% if q %} for “{{ q }}”{% endif %}</p></div>
+  <div class="row gap-s"><div class="seg-icons" role="group" aria-label="Layout"><button data-view="grid" class="on" aria-label="Grid view">{{ icon('grid', 17) }}</button><button data-view="list" aria-label="List view">{{ icon('list', 17) }}</button></div></div></div>
+
+<div class="catalogue">
+  <aside class="filters card">
+    <form method="get" class="stack">
+      <label class="field"><span class="label">Search</span><input class="input" name="q" value="{{ q }}" placeholder="Title, author, ISBN" maxlength="100"></label>
+      <label class="field"><span class="label">Sort by</span><select class="input" name="sort" data-autosubmit>
+        {% for k, v in {'title':'Title A to Z','popular':'Most borrowed','rating':'Top rated','newest':'Newest','available':'Most available'}.items() %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="switch"><input type="checkbox" name="available" value="1" {{ 'checked' if avail }} data-autosubmit><span class="track"></span><span>Available now only</span></label>
+      <input type="hidden" name="category" value="{{ cat or '' }}">
+      <button class="btn btn-primary btn-block">Apply</button>
+    </form>
+    <h4>Subjects</h4>
+    <ul class="cat-list">
+      <li><a class="{{ 'on' if not cat }}" href="{{ qs(category=None) }}">All subjects</a></li>
+      {% for c in cats if c.titles %}<li><a class="{{ 'on' if cat == c.id }}" href="{{ qs(category=c.id) }}"><i style="background:{{ c.color }}"></i>{{ c.name }}<span>{{ c.titles }}</span></a></li>{% endfor %}
+    </ul>
+  </aside>
+
+  <section>
+    {% if res.fuzzy %}<div class="alert a-info">{{ icon('sparkles', 16) }}<span>No exact match for “{{ q }}”. Showing the closest results{% if res.did_you_mean %} — did you mean <a href="{{ url_for('student.discover', q=res.did_you_mean) }}"><strong>{{ res.did_you_mean }}</strong></a>?{% endif %}</span></div>{% endif %}
+    {% if res.books %}
+    <div class="book-grid" id="books">{% for b in res.books %}{{ book_card(b, wished) }}{% endfor %}</div>
+    {{ paging(res.pager) }}
+    {% else %}{{ empty('search', 'Nothing matched', 'Try fewer words, check the spelling, or clear the filters. You can also suggest this book to the library.', url_for('student.suggest'), 'Suggest a book') }}{% endif %}
+  </section>
+</div>
+{% endblock %}

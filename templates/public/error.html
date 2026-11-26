@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, logo with context %}
+{% block title %}{{ code }} · SmartShelf{% endblock %}
+{% block body_class %}portal-public{% endblock %}
+{% block body %}
+<main class="error-page">
+  <a class="brand" href="/">{{ logo(32) }}<span>SmartShelf</span></a>
+  <p class="error-code">{{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ text }}</p>
+  <div class="row gap center"><a class="btn btn-primary" href="/">Back to home</a><button class="btn btn-soft" data-back>Go back</button></div>
+</main>
+{% endblock %}

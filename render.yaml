@@ -1,0 +1,19 @@
+# Render blueprint (free tier = DEMO ONLY: the disk is wiped on restart, so SQLite data resets and is re-seeded).
+services:
+  - type: web
+    name: smartshelf
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 2 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: AUTO_SEED
+        value: "1"
+      - key: SHOW_DEMO_LOGINS
+        value: "1"

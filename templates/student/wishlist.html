@@ -1,0 +1,8 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import book_card, empty with context %}
+{% block title %}Wishlist · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Wishlist</h1><p class="muted">Books you saved for later. They also shape your Reading DNA.</p></div></div>
+{% if books %}<div class="book-grid">{% for b in books %}{{ book_card(b, wished) }}{% endfor %}</div>
+{% else %}{{ empty('heart', 'Your wishlist is empty', 'Tap the heart on any book to save it here.', url_for('student.discover'), 'Discover books') }}{% endif %}
+{% endblock %}

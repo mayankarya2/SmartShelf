@@ -1,0 +1,21 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, status as sbadge, paging, empty with context %}
+{% block title %}Members · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Members</h1><p>Student accounts and their borrowing status.</p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="row gap-s wrap grow"><label class="inline-search">{{ icon('search', 16) }}<input name="q" value="{{ q }}" placeholder="Name, username, email or enrollment" maxlength="60"></label>
+    <select class="input sm" name="status" data-autosubmit><option value="">All statuses</option><option value="active" {{ 'selected' if status == 'active' }}>Active</option><option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspended</option></select>
+    <button class="btn btn-soft btn-sm">Search</button></form>
+  <div class="row gap-s"><a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='members') }}">{{ icon('download', 15) }}Export</a><a class="btn btn-primary btn-sm" href="{{ url_for('admin.member_new') }}">{{ icon('plus', 15) }}Add member</a></div>
+</div>
+<div class="card table-wrap"><table class="table">
+  <thead><tr><th>Member</th><th>ID</th><th>Department</th><th>Holding</th><th>Unpaid</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for m in rows %}<tr>
+    <td><div class="row gap-s"><span class="avatar sm">{{ m.full_name[:1] }}</span><div><strong>{{ m.full_name }}</strong><br><span class="muted small">{{ m.username }}{% if m.email %} · {{ m.email }}{% endif %}</span></div></div></td>
+    <td class="mono">{{ member_code(m.id) }}</td><td>{{ m.department or '-' }}</td><td>{{ m.holding }}</td>
+    <td>{% if m.unpaid %}<span class="badge b-red">Rs. {{ m.unpaid }}</span>{% else %}<span class="muted">-</span>{% endif %}</td><td>{{ sbadge(m.status) }}</td>
+    <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.member_detail', member_id=m.id) }}">Open</a></td></tr>
+  {% else %}<tr><td colspan="7">{{ empty('users', 'No members found', 'Try another search.') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ paging(pager) }}
+{% endblock %}

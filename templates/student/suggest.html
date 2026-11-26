@@ -1,0 +1,20 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, field, status, csrf, empty with context %}
+{% block title %}Suggest a book · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Suggest a book</h1><p class="muted">Can’t find what you need? Tell the librarians and they will consider buying it.</p></div></div>
+<div class="grid cols-2 align-start">
+  <form method="post" class="card card-pad stack">
+    {{ csrf() }}
+    {{ field('Book title', 'title', '', required=True, attrs='maxlength="200"') }}
+    {{ field('Author', 'author', '', attrs='maxlength="150"') }}
+    <label class="field"><span class="label">Why should the library have it?</span><textarea class="input" name="reason" rows="3" maxlength="500"></textarea></label>
+    <button class="btn btn-primary">Send suggestion</button>
+  </form>
+  <div class="stack">
+    <h3>Your suggestions</h3>
+    {% for s in items %}<article class="card card-pad row between"><div><strong>{{ s.title }}</strong><p class="muted small">{{ s.author }}{% if s.author %} · {% endif %}{{ s.created_at|ago }}</p></div>{{ status(s.status) }}</article>
+    {% else %}{{ empty('message', 'No suggestions yet', 'Your requests and their status will show here.') }}{% endfor %}
+  </div>
+</div>
+{% endblock %}

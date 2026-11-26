@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, field, csrf, cover with context %}
+{% block title %}{{ 'Edit book' if book.id else 'Add book' }} · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>{{ 'Edit book' if book.id else 'Add a book' }}</h1><p>{{ 'Update details and stock.' if book.id else 'Add a title to the catalogue.' }}</p>{% endblock %}
+{% block content %}
+<div class="grid cols-form align-start">
+<form method="post" class="card card-pad form-grid">
+  {{ csrf() }}
+  {{ field('Title', 'title', book.title, required=True, cls='span2', attrs='maxlength="200"') }}
+  {{ field('Author', 'author', book.author, required=True, attrs='maxlength="150"') }}
+  {{ field('ISBN', 'isbn', book.isbn, required=True, hint='10 or 13 digits', attrs='inputmode="numeric"') }}
+  <label class="field"><span class="label">Category<i class="req">*</i></span><select class="input" name="category_id" required><option value="">Choose…</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if book.category_id|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
+  {{ field('Total copies', 'total_copies', book.total_copies, 'number', True, 'Copies currently out are kept', 'min="0" max="1000"') }}
+  {{ field('Shelf location', 'shelf_location', book.shelf_location, hint='Leave blank to assign automatically', attrs='maxlength="20"') }}
+  {{ field('Publisher', 'publisher', book.publisher) }}
+  {{ field('Year', 'pub_year', book.pub_year, 'number', attrs='min="1000" max="2100"') }}
+  {{ field('Pages', 'pages', book.pages, 'number', attrs='min="1"') }}
+  {{ field('Language', 'language', book.language) }}
+  {{ field('Cover image link (optional)', 'cover_url', book.cover_url, 'url', hint='Paste an https:// image link. A designed cover is generated if empty.', cls='span2') }}
+  <label class="field span2"><span class="label">Description</span><textarea class="input" name="description" rows="4" maxlength="2000">{{ book.description or '' }}</textarea></label>
+  <div class="span2 row gap"><button class="btn btn-primary">{{ 'Save changes' if book.id else 'Add book' }}</button><a class="btn btn-ghost" href="{{ url_for('admin.books') }}">Cancel</a></div>
+</form>
+<aside class="card card-pad center"><p class="muted small">Cover preview</p>{{ cover({'title': book.title or 'Your title', 'author': book.author or 'Author', 'cover_url': book.cover_url, 'category_color': '#5B3DF5'}, 'lg') }}
+  {% if book.id %}<p class="small muted">On shelf: {{ book.available_copies }} of {{ book.total_copies }}</p>{% endif %}</aside>
+</div>
+{% endblock %}

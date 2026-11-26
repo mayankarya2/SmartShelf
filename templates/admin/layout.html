@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, logo with context %}
+{% block body_class %}portal-admin{% endblock %}
+{% macro nav(endpoint, label, ico, badge=0, tone='') -%}
+<a class="{{ 'on' if request.endpoint == endpoint or (endpoint == 'admin.books' and request.endpoint in ('admin.book_new','admin.book_edit')) or (endpoint == 'admin.members' and request.endpoint in ('admin.member_detail','admin.member_new')) }}" href="{{ url_for(endpoint) }}">{{ icon(ico, 18) }}<span>{{ label }}</span>{% if badge %}<i class="count {{ tone }}">{{ badge }}</i>{% endif %}</a>
+{%- endmacro %}
+{% block body %}
+<div class="a-shell">
+  <aside class="a-side" id="side">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}">{{ logo(30) }}<span>SmartShelf<small>Staff console</small></span></a>
+    <nav>
+      <p class="nav-h">Overview</p>
+      {{ nav('admin.dashboard', 'Dashboard', 'home') }}
+      {{ nav('admin.reports', 'Reports', 'chart') }}
+      <p class="nav-h">Catalogue</p>
+      {{ nav('admin.books', 'Books', 'book') }}
+      {{ nav('admin.categories', 'Categories', 'layers') }}
+      <p class="nav-h">Circulation</p>
+      {{ nav('admin.desk', 'Desk', 'scan', counts.pending, 'amber') }}
+      {{ nav('admin.loans', 'Loans', 'refresh', counts.overdue, 'red') }}
+      {{ nav('admin.fines', 'Fines', 'wallet') }}
+      <p class="nav-h">People</p>
+      {{ nav('admin.members', 'Members', 'users') }}
+      {% if me.role == 'admin' %}{{ nav('admin.staff', 'Staff accounts', 'shield') }}{% endif %}
+      <p class="nav-h">Community</p>
+      {{ nav('admin.community', 'Requests and reviews', 'message') }}
+      {{ nav('admin.announcements', 'Announcements', 'megaphone') }}
+      {% if me.role == 'admin' %}
+      <p class="nav-h">System</p>
+      {{ nav('admin.settings', 'Library rules', 'settings') }}
+      {{ nav('admin.audit_log', 'Audit log', 'log') }}
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <div class="who"><span class="avatar sm">{{ me.username[:1]|upper }}</span><span><strong>{{ me.username }}</strong><small>{{ me.role|capitalize }}</small></span></div>
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-btn" aria-label="Log out" title="Log out">{{ icon('logout', 18) }}</button></form>
+    </div>
+  </aside>
+  <div class="a-main">
+    <header class="a-top">
+      <button class="icon-btn menu-toggle" data-side-toggle aria-label="Open menu">{{ icon('menu', 20) }}</button>
+      <div class="a-title">{% block heading %}{% endblock %}</div>
+      <form class="a-search" action="{{ url_for('admin.books') }}" role="search">{{ icon('search', 16) }}<input name="q" placeholder="Search books…" maxlength="100" aria-label="Search books"></form>
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">{{ icon('moon', 18) }}</button>
+    </header>
+    <main class="a-content">{% block content %}{% endblock %}</main>
+  </div>
+  <div class="scrim" data-side-toggle></div>
+</div>
+{% endblock %}

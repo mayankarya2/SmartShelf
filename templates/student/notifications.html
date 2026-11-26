@@ -1,0 +1,14 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, empty with context %}
+{% block title %}Notifications · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1><p class="muted">Due dates, pickups, waitlists and fines.</p></div></div>
+<div class="stack">
+{% for n in items %}
+  <a class="card notif {{ 'unread' if not n.is_read }}" href="{{ n.link or '#' }}">
+    <span class="notif-ico k-{{ n.kind }}">{{ icon({'alert':'alert','clock':'clock','check':'check','wallet':'wallet','sparkles':'sparkles','megaphone':'megaphone'}.get(n.kind, 'bell'), 18) }}</span>
+    <div class="grow"><strong>{{ n.title }}</strong><p class="muted small">{{ n.body }}</p></div><span class="muted small">{{ n.created_at|ago }}</span>
+  </a>
+{% else %}{{ empty('bell', 'All caught up', 'New alerts will appear here.') }}{% endfor %}
+</div>
+{% endblock %}

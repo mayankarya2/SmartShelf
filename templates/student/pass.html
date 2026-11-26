@@ -1,0 +1,32 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, cover, post_btn with context %}
+{% block title %}Pickup pass · SmartShelf{% endblock %}
+{% block content %}
+<div class="pass-wrap">
+  <a class="link no-print" href="{{ url_for('student.my_books', tab='pickup') }}">← My books</a>
+  <article class="pass">
+    <div class="pass-top">
+      <span class="pass-brand">SmartShelf pickup pass</span>
+      {% if loan.status == 'requested' %}<span class="badge b-amber">Hold ends in {{ loan.hold_hours_left }} h</span>
+      {% elif loan.status == 'issued' or loan.status == 'overdue' %}<span class="badge b-green">Collected</span>{% else %}<span class="badge b-gray">{{ loan.status|capitalize }}</span>{% endif %}
+    </div>
+    <div class="pass-body">
+      {{ cover(loan, 'md') }}
+      <div class="grow"><h1>{{ loan.title }}</h1><p class="muted">{{ loan.author }}</p>
+        <dl class="meta two"><div><dt>Student</dt><dd>{{ member.full_name }}</dd></div><div><dt>Member ID</dt><dd>{{ member_code(member.id) }}</dd></div>
+          <div><dt>Shelf</dt><dd>{{ loan.shelf_location }}</dd></div><div><dt>Hold until</dt><dd>{{ loan.hold_until|dt if loan.hold_until else '-' }}</dd></div></dl></div>
+    </div>
+    <div class="pass-cut"><i></i><span></span><i></i></div>
+    <div class="pass-code">
+      <p class="muted small">Show this code or barcode to the librarian</p>
+      <p class="code big" data-copy="{{ loan.pickup_code }}">{{ loan.pickup_code }}</p>
+      <div class="barcode-box">{{ barcode_svg(loan.pickup_code, 64) }}</div>
+    </div>
+  </article>
+  <div class="row gap center no-print">
+    <button class="btn btn-soft" data-print>{{ icon('print', 16) }}Print pass</button>
+    {% if loan.status == 'requested' %}{{ post_btn(url_for('student.cancel', issue_id=loan.id), 'Cancel request', 'btn btn-ghost', 'Cancel this request?') }}{% endif %}
+  </div>
+  <ol class="how no-print"><li>Go to the library desk before the hold ends.</li><li>Show this pass. The librarian scans the barcode.</li><li>Your {{ S.loan_days }}-day loan starts and the due date appears in My books.</li></ol>
+</div>
+{% endblock %}

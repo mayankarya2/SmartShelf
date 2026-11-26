@@ -1,0 +1,13 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, logo with context %}
+{% block title %}Library card · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Library card</h1><p class="muted">Show this at the desk or scan it at a self-service kiosk.</p></div><button class="btn btn-soft no-print" data-print>{{ icon('print', 16) }}Print</button></div>
+<div class="id-card">
+  <div class="id-top"><span class="brand light">{{ logo(28) }}<span>SmartShelf</span></span><span>{{ S.library_name }}</span></div>
+  <div class="id-main"><span class="avatar xl">{{ member.full_name[:1] }}</span>
+    <div><h2>{{ member.full_name }}</h2><p>{{ member.department or 'Student' }}{% if member.year_of_study %} · {{ member.year_of_study }}{% endif %}</p>
+      <dl class="meta two light"><div><dt>Member ID</dt><dd>{{ code }}</dd></div><div><dt>Enrollment</dt><dd>{{ member.enrollment_no or '-' }}</dd></div><div><dt>Member since</dt><dd>{{ member.join_date|d }}</dd></div><div><dt>Status</dt><dd>{{ member.status|capitalize }}</dd></div></dl></div></div>
+  <div class="id-code">{{ barcode_svg(code, 52) }}<span>{{ code }}</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, cover, stars, avail, book_card, post_btn, csrf, status with context %}
+{% block title %}{{ b.title }} · SmartShelf{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('student.discover') }}">Discover</a><span>/</span><a href="{{ url_for('student.discover', category=b.category_id) }}">{{ b.category }}</a></nav>
+<div class="book-layout">
+  <div class="book-art">{{ cover(b, 'lg') }}</div>
+
+  <div class="book-main">
+    <span class="tag" style="--c:{{ b.category_color }}">{{ b.category }}</span>
+    <h1>{{ b.title }}</h1>
+    <p class="by">by {{ b.author }}</p>
+    <div class="row gap wrap">{{ stars(b.avg_rating, b.review_count) }}<span class="muted small">{{ b.loan_count }} borrowed</span>{{ avail(b) }}</div>
+    <p class="desc">{{ b.description or 'No description yet.' }}</p>
+    <dl class="meta">
+      <div><dt>ISBN</dt><dd>{{ b.isbn }}</dd></div><div><dt>Publisher</dt><dd>{{ b.publisher or '-' }}</dd></div>
+      <div><dt>Year</dt><dd>{{ b.pub_year or '-' }}</dd></div><div><dt>Pages</dt><dd>{{ b.pages or '-' }}</dd></div>
+      <div><dt>Language</dt><dd>{{ b.language }}</dd></div><div><dt>Shelf</dt><dd>{{ icon('pin', 14) }} {{ b.shelf_location or '-' }}</dd></div>
+    </dl>
+  </div>
+
+  <aside class="card borrow-box">
+    <div class="copies" aria-label="{{ b.available_copies }} of {{ b.total_copies }} copies available">
+      {% for i in range(b.total_copies) %}<i class="{{ 'free' if i < b.available_copies }}"></i>{% endfor %}
+    </div>
+    <p class="small muted">{{ b.available_copies }} of {{ b.total_copies }} copies on the shelf{% if waiting_count %} · {{ waiting_count }} waiting{% endif %}</p>
+
+    {% if active %}
+      {% if active.status == 'requested' %}
+        <div class="alert a-success">{{ icon('check', 16) }}<span>Copy reserved for you. Hold ends in {{ active.hold_hours_left }} h.</span></div>
+        <a class="btn btn-primary btn-block" href="{{ url_for('student.pickup_pass', issue_id=active.id) }}">{{ icon('scan', 16) }}Show pickup pass</a>
+      {% else %}
+        <div class="alert a-info">{{ icon('book', 16) }}<span>You have this book. Due {{ active.due_date|d }}.</span></div>
+        <a class="btn btn-soft btn-block" href="{{ url_for('student.my_books') }}">Manage in My books</a>
+      {% endif %}
+    {% elif b.available_copies > 0 %}
+      {% if eligible %}
+      <form method="post" action="{{ url_for('student.borrow', book_id=b.id) }}">{{ csrf() }}<button class="btn btn-primary btn-block btn-lg">{{ icon('book', 18) }}Borrow this book</button></form>
+      <ol class="mini-steps"><li>We hold a copy for {{ S.hold_hours }} hours</li><li>Show your pickup pass at the desk</li><li>Return within {{ S.loan_days }} days</li></ol>
+      {% else %}
+      <div class="alert a-warn">{{ icon('alert', 16) }}<span>{{ why }}</span></div>
+      <button class="btn btn-primary btn-block" disabled>Borrow this book</button>
+      {% endif %}
+    {% elif wait %}
+      <div class="alert a-info">{{ icon('clock', 16) }}<span>You are number {{ wait.position }} on the waitlist.</span></div>
+      {{ post_btn(url_for('student.waitlist_leave', res_id=wait.id), 'Leave waitlist', 'btn btn-soft btn-block', next=request.path) }}
+    {% else %}
+      <div class="alert a-warn">{{ icon('clock', 16) }}<span>All copies are out. Join the waitlist and we will notify you when one returns.</span></div>
+      <form method="post" action="{{ url_for('student.waitlist_join', book_id=b.id) }}">{{ csrf() }}<button class="btn btn-primary btn-block">Join the waitlist</button></form>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('student.wishlist_toggle', book_id=b.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn btn-ghost btn-block {{ 'is-wished' if b.id in wished }}" data-wish-btn="{{ url_for('student.wishlist_toggle', book_id=b.id) }}">{{ icon('heart', 16) }}<span>{{ 'Saved to wishlist' if b.id in wished else 'Save to wishlist' }}</span></button></form>
+  </aside>
+</div>
+
+<section class="section" id="reviews">
+  <div class="section-head"><h2>Reviews</h2></div>
+  <div class="reviews-layout">
+    <div class="card review-sum">
+      <div class="big-rating">{{ '%.1f' % b.avg_rating if b.review_count else '-' }}</div>{{ stars(b.avg_rating) }}<p class="muted small">{{ b.review_count }} review{{ 's' if b.review_count != 1 }}</p>
+      {% for n in [5,4,3,2,1] %}<div class="dist"><span>{{ n }}</span><div class="progress"><i style="width:{{ (dist.get(n, 0) / b.review_count * 100) if b.review_count else 0 }}%"></i></div><span>{{ dist.get(n, 0) }}</span></div>{% endfor %}
+    </div>
+    <div class="stack">
+      {% if has_borrowed %}
+      <form method="post" action="{{ url_for('student.review', book_id=b.id) }}" class="card card-pad stack-s">
+        {{ csrf() }}<strong>{{ 'Update your review' if my_review else 'Write a review' }}</strong>
+        <div class="star-input" role="radiogroup" aria-label="Rating">{% for n in [5,4,3,2,1] %}<input type="radio" id="r{{ n }}" name="rating" value="{{ n }}" {{ 'checked' if my_review and my_review.rating == n }} required><label for="r{{ n }}" title="{{ n }} stars">★</label>{% endfor %}</div>
+        <textarea class="input" name="body" rows="3" maxlength="1000" placeholder="What did you think? Who is it for?">{{ my_review.body if my_review }}</textarea>
+        <button class="btn btn-primary btn-sm">Post review</button>
+      </form>
+      {% else %}<p class="muted small card card-pad">{{ icon('lock', 14) }} Borrow this book to leave a review.</p>{% endif %}
+      {% for r in reviews %}
+      <article class="card card-pad review"><div class="row between"><div class="row gap-s"><span class="avatar sm">{{ r.full_name[:1] }}</span><strong>{{ r.full_name }}</strong><span class="badge b-green">Verified borrower</span></div><span class="muted small">{{ r.created_at|ago }}</span></div>
+        {{ stars(r.rating) }}{% if r.body %}<p>{{ r.body }}</p>{% endif %}</article>
+      {% else %}<p class="muted">No reviews yet. Be the first.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if also %}<section class="section"><div class="section-head"><h2>Readers of this book also borrowed</h2></div><div class="scroller">{% for x in also %}{{ book_card(x, wished) }}{% endfor %}</div></section>{% endif %}
+{% if similar %}<section class="section"><div class="section-head"><h2>More in {{ b.category }}</h2></div><div class="scroller">{% for x in similar %}{{ book_card(x, wished) }}{% endfor %}</div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, status, stat, post_btn, csrf, empty with context %}
+{% block title %}{{ m.full_name }} · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>{{ m.full_name }}</h1><p>{{ code }} · {{ m.username }}</p>{% endblock %}
+{% block content %}
+<div class="grid cols-3-2 align-start">
+  <div class="stack">
+    <section class="grid cols-3">
+      {{ stat('Holding now', m.holding, 'book', 'violet') }}{{ stat('Unpaid fines', 'Rs. ' ~ m.unpaid, 'wallet', 'rose' if m.unpaid else 'mint') }}{{ stat('Books read', dna.stats.loans, 'trophy', 'sky', dna.archetype) }}
+    </section>
+    <article class="card">
+      <div class="card-head pad"><h3>Borrowing history</h3></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for l in loans %}<tr><td><strong>{{ l.title }}</strong></td><td>{{ l.issue_date|d }}</td><td>{{ l.due_date|d }}</td><td>{{ l.return_date|d }}</td><td>{{ status(l.status) }}</td>
+        <td class="right nowrap">{% if l.status in ('issued','overdue') %}{{ post_btn(url_for('admin.loan_return', issue_id=l.id), 'Return', 'btn btn-soft btn-sm', next=request.path) }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6">{{ empty('book', 'No loans yet', 'This member has not borrowed anything.') }}</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+    {% if fines %}<article class="card"><div class="card-head pad"><h3>Fines</h3></div><div class="table-wrap"><table class="table"><tbody>{% for f in fines %}<tr><td>{{ f.title }}</td><td>Rs. {{ f.amount }}</td>
+      <td>{% if f.paid %}<span class="badge b-green">Paid</span>{% elif f.waived %}<span class="badge b-gray">Waived</span>{% else %}<span class="badge b-red">Unpaid</span>{% endif %}</td>
+      <td class="right nowrap">{% if not f.paid and not f.waived %}{{ post_btn(url_for('admin.fine_pay', fine_id=f.id), 'Mark paid', 'btn btn-primary btn-sm', next=request.path) }}{% if me.role == 'admin' %}{{ post_btn(url_for('admin.fine_waive', fine_id=f.id), 'Waive', 'btn btn-ghost btn-sm', 'Waive this fine?', next=request.path) }}{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table></div></article>{% endif %}
+  </div>
+  <aside class="stack">
+    <article class="card card-pad stack-s"><div class="row between"><h3>Details</h3>{{ status(m.status) }}</div>
+      <dl class="meta one"><div><dt>Email</dt><dd>{{ m.email or '-' }}</dd></div><div><dt>Phone</dt><dd>{{ m.phone or '-' }}</dd></div><div><dt>Enrollment</dt><dd>{{ m.enrollment_no or '-' }}</dd></div><div><dt>Department</dt><dd>{{ m.department or '-' }} {{ m.year_of_study }}</dd></div><div><dt>Member since</dt><dd>{{ m.join_date|d }}</dd></div></dl>
+      {{ post_btn(url_for('admin.member_status', member_id=m.id), 'Reactivate membership' if m.status == 'suspended' else 'Suspend membership', 'btn btn-soft btn-block' if m.status == 'suspended' else 'btn btn-ghost btn-block danger', 'Change this membership status?') }}</article>
+    <form method="post" action="{{ url_for('admin.desk_issue') }}" class="card card-pad stack-s">{{ csrf() }}<h3>Issue a book</h3><input type="hidden" name="member" value="{{ code }}">
+      <input class="input" name="book" placeholder="Book ISBN or ID" required><button class="btn btn-primary btn-sm">Issue</button></form>
+    <form method="post" action="{{ url_for('admin.member_password', member_id=m.id) }}" class="card card-pad stack-s">{{ csrf() }}<h3>Reset password</h3>
+      <input class="input" type="password" name="password" placeholder="New temporary password" minlength="6" required autocomplete="new-password"><button class="btn btn-soft btn-sm">Reset</button></form>
+  </aside>
+</div>
+{% endblock %}

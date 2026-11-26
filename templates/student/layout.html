@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, logo with context %}
+{% block body_class %}portal-student{% endblock %}
+{% block body %}
+{% set ep = request.endpoint %}
+<header class="s-header">
+  <div class="container s-header-in">
+    <a class="brand" href="{{ url_for('student.dashboard') }}">{{ logo(30) }}<span>SmartShelf</span></a>
+    <nav class="s-nav" aria-label="Main">
+      <a class="{{ 'on' if ep == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}">Home</a>
+      <a class="{{ 'on' if ep in ('student.discover','student.book') }}" href="{{ url_for('student.discover') }}">Discover</a>
+      <a class="{{ 'on' if ep in ('student.my_books','student.pickup_pass') }}" href="{{ url_for('student.my_books') }}">My books</a>
+      <a class="{{ 'on' if ep == 'student.wishlist' }}" href="{{ url_for('student.wishlist') }}">Wishlist</a>
+      <a class="dna-link {{ 'on' if ep == 'student.dna_page' }}" href="{{ url_for('student.dna_page') }}">{{ icon('sparkles', 15) }}Reading DNA</a>
+    </nav>
+    <form class="s-search" action="{{ url_for('student.discover') }}" role="search" autocomplete="off">
+      {{ icon('search', 17) }}
+      <input name="q" value="{{ request.args.get('q', '') if ep == 'student.discover' }}" placeholder="Search title, author, ISBN…" maxlength="100" data-suggest aria-label="Search the catalogue">
+      <div class="suggest" hidden></div>
+    </form>
+    <div class="s-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">{{ icon('moon', 18) }}</button>
+      <a class="icon-btn" href="{{ url_for('student.notifications') }}" aria-label="Notifications">{{ icon('bell', 18) }}{% if unread %}<i class="bubble">{{ unread if unread < 10 else '9+' }}</i>{% endif %}</a>
+      <div class="menu">
+        <button class="avatar-btn" data-menu aria-label="Account menu"><span class="avatar">{{ me.full_name[:1] }}</span></button>
+        <div class="menu-pop" hidden>
+          <div class="menu-head"><strong>{{ me.full_name }}</strong><span class="muted small">{{ member_code(me.member_id) }}</span></div>
+          <a href="{{ url_for('student.profile') }}">{{ icon('user', 16) }}Profile and interests</a>
+          <a href="{{ url_for('student.card') }}">{{ icon('idcard', 16) }}Library card</a>
+          <a href="{{ url_for('student.fines') }}">{{ icon('wallet', 16) }}Fines</a>
+          <a href="{{ url_for('student.suggest') }}">{{ icon('message', 16) }}Suggest a book</a>
+          <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>{{ icon('logout', 16) }}Log out</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="container s-main">{% block content %}{% endblock %}</main>
+<footer class="s-footer container"><span>{{ S.library_name }}</span><span class="muted small">Loan period {{ S.loan_days }} days · Fine Rs. {{ S.fine_per_day }} per day · Up to {{ S.max_loans }} books</span></footer>
+<nav class="s-tabbar" aria-label="Quick navigation">
+  <a class="{{ 'on' if ep == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}">{{ icon('home', 20) }}<span>Home</span></a>
+  <a class="{{ 'on' if ep in ('student.discover','student.book') }}" href="{{ url_for('student.discover') }}">{{ icon('search', 20) }}<span>Discover</span></a>
+  <a class="{{ 'on' if ep in ('student.my_books','student.pickup_pass') }}" href="{{ url_for('student.my_books') }}">{{ icon('book', 20) }}<span>My books</span></a>
+  <a class="{{ 'on' if ep == 'student.dna_page' }}" href="{{ url_for('student.dna_page') }}">{{ icon('sparkles', 20) }}<span>DNA</span></a>
+  <a class="{{ 'on' if ep in ('student.profile','student.card') }}" href="{{ url_for('student.profile') }}">{{ icon('user', 20) }}<span>Me</span></a>
+</nav>
+{% endblock %}

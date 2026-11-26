@@ -1,0 +1,24 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, stat with context %}
+{% block title %}Reports · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Reports</h1><p>Inventory analytics for buying and shelving decisions.</p>{% endblock %}
+{% block content %}
+<div class="row gap-s wrap no-print"><a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='loans') }}">{{ icon('download', 15) }}Loans CSV</a><a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='books') }}">{{ icon('download', 15) }}Books CSV</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='fines') }}">{{ icon('download', 15) }}Fines CSV</a><button class="btn btn-soft btn-sm" data-print>{{ icon('print', 15) }}Print report</button></div>
+<section class="grid cols-4 kpis section">
+  {{ stat('Total loans', k.loans_total, 'refresh', 'violet') }}{{ stat('Utilisation', k.utilisation ~ '%', 'chart', 'amber', 'Share of copies lent out') }}{{ stat('Fines collected', 'Rs. ' ~ k.collected, 'wallet', 'mint') }}{{ stat('Titles / copies', k.titles ~ ' / ' ~ k.copies, 'book', 'sky') }}
+</section>
+<section class="grid cols-3-2 section">
+  <article class="card card-pad"><div class="card-head"><h3>Loans per month (last 12)</h3></div><div class="chart" data-type="bars" data-labels='{{ monthly|map(attribute="label")|list|tojson }}' data-values='{{ monthly|map(attribute="value")|list|tojson }}' data-h="230"></div></article>
+  <article class="card card-pad"><div class="card-head"><h3>Loans by subject</h3></div><div class="chart" data-type="donut" data-labels='{{ by_cat|map(attribute="name")|list|tojson }}' data-values='{{ by_cat|map(attribute="n")|list|tojson }}' data-colors='{{ by_cat|map(attribute="color")|list|tojson }}'></div></article>
+</section>
+<section class="grid cols-2 section">
+  <article class="card"><div class="card-head pad"><h3>Stock by subject</h3></div><div class="list">{% for c in stock if c.titles %}<div class="list-row"><span class="dot-c" style="background:{{ c.color }}"></span><div class="grow"><strong>{{ c.name }}</strong><div class="progress"><i style="width:{{ (c.on_shelf / c.copies * 100) if c.copies else 0 }}%"></i></div></div><span class="muted small nowrap">{{ c.on_shelf }} of {{ c.copies }} on shelf</span></div>{% endfor %}</div></article>
+  <article class="card"><div class="card-head pad"><h3>Most borrowed titles</h3></div><div class="list">{% for t in top %}<div class="list-row"><span class="rank">{{ loop.index }}</span><div class="grow"><strong>{{ t.title }}</strong><p class="muted small">{{ t.author }}</p></div><b>{{ t.n }}</b></div>{% endfor %}</div></article>
+</section>
+<section class="grid cols-3 section">
+  <article class="card"><div class="card-head pad"><div><h3>Restock suggestions</h3><p class="muted small">High demand, few copies.</p></div></div><div class="list">{% for r in restock %}<div class="list-row"><div class="grow"><strong>{{ r.title }}</strong><p class="muted small">{{ r.reason }}</p></div><span class="badge b-violet">+{{ r.suggest }}</span></div>{% else %}<p class="pad muted">No titles under heavy demand.</p>{% endfor %}</div></article>
+  <article class="card"><div class="card-head pad"><h3>Top readers</h3></div><div class="list">{% for r in readers %}<div class="list-row"><span class="rank">{{ loop.index }}</span><div class="grow"><a href="{{ url_for('admin.member_detail', member_id=r.id) }}"><strong>{{ r.full_name }}</strong></a><p class="muted small">{{ r.department }}</p></div><b>{{ r.n }}</b></div>{% endfor %}</div></article>
+  <article class="card"><div class="card-head pad"><h3>Usage by department</h3></div><div class="list">{% for d in depts %}<div class="list-row"><div class="grow"><strong>{{ d.name }}</strong></div><b>{{ d.n }}</b></div>{% else %}<p class="pad muted">No data yet.</p>{% endfor %}</div></article>
+</section>
+{% endblock %}

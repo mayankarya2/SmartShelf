@@ -1,0 +1,51 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, book_card, csrf with context %}
+{% block title %}Reading DNA · SmartShelf{% endblock %}
+{% block content %}
+<section class="dna-hero">
+  <div class="dna-id">
+    <span class="dna-emoji" aria-hidden="true">{{ dna.emoji }}</span>
+    <div><p class="muted-light">Your reading personality</p><h1>{{ dna.archetype }}</h1><p class="dna-blurb">{{ dna.blurb }}</p>
+      <div class="chips">{% for t in dna.traits %}<span class="chip on-dark">{{ t }}</span>{% else %}<span class="chip on-dark">Borrow a few books to unlock traits</span>{% endfor %}</div></div>
+  </div>
+  <div class="dna-radar">
+    {% if dna.has_history %}<div class="chart" data-type="radar" data-labels='{{ dna.radar|map(attribute="label")|list|tojson }}' data-values='{{ dna.radar|map(attribute="value")|list|tojson }}' data-color="#FFB020" data-dark="1"></div>
+    {% else %}<p class="muted-light">Pick interests in your profile or borrow a book to draw your genre map.</p>{% endif %}
+  </div>
+</section>
+
+<section class="grid cols-3 section">
+  <article class="card card-pad">
+    <div class="row between"><h3>Level {{ dna.level.level }}</h3><span class="badge b-violet">{{ dna.level.name }}</span></div>
+    <p class="big-num">{{ dna.xp }} <small>XP</small></p>
+    <div class="progress"><i style="width:{{ dna.level.pct }}%"></i></div>
+    <p class="muted small">{% if dna.level.next_at %}{{ dna.level.next_at - dna.xp }} XP to {{ dna.level.next_name }}{% else %}You reached the top level.{% endif %}</p>
+    <p class="muted small">Earn XP: +50 per book, +25 per on-time return, +15 per review, +5 per wishlist save.</p>
+  </article>
+  <article class="card card-pad">
+    <div class="row between"><h3>Monthly goal</h3>{{ icon('target', 18) }}</div>
+    <p class="big-num">{{ dna.stats.this_month }} <small>of {{ dna.goal }} books</small></p>
+    <div class="progress"><i style="width:{{ dna.goal_pct }}%"></i></div>
+    <form method="post" action="{{ url_for('student.set_goal') }}" class="row gap-s goal-form">{{ csrf() }}<label class="small muted" for="goal">Books this month</label><input class="input sm" id="goal" type="number" name="goal" min="1" max="30" value="{{ dna.goal }}"><button class="btn btn-soft btn-sm">Set</button></form>
+  </article>
+  <article class="card card-pad">
+    <div class="row between"><h3>Weekly streak</h3>{{ icon('flame', 18) }}</div>
+    <p class="big-num">{{ dna.stats.streak }} <small>week{{ 's' if dna.stats.streak != 1 }}</small></p>
+    <p class="muted small">Borrow at least one book each week to keep it alive.</p>
+    <div class="chart" data-type="bars" data-labels='{{ dna.monthly|map(attribute="label")|list|tojson }}' data-values='{{ dna.monthly|map(attribute="value")|list|tojson }}' data-h="140"></div>
+  </article>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Badges</h2><span class="muted small">{{ dna.badges|selectattr('earned')|list|length }} of {{ dna.badges|length }} earned</span></div>
+  <div class="badge-grid">
+    {% for b in dna.badges %}<article class="card badge-card {{ 'earned' if b.earned else 'locked' }}"><span class="badge-emoji">{{ b.icon }}</span><strong>{{ b.name }}</strong><p class="muted small">{{ b.desc }}</p>
+      {% if not b.earned %}<div class="progress"><i style="width:{{ b.have / b.target * 100 }}%"></i></div><span class="muted small">{{ b.have }} of {{ b.target }}</span>{% else %}<span class="badge b-green">Earned</span>{% endif %}</article>{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Smart Match picks</h2><p class="muted small">Match % blends your genres (40%), favourite authors (20%), what similar readers borrowed (20%), ratings, popularity and availability.</p></div></div>
+  <div class="book-grid">{% for b in recs %}{{ book_card(b, wished) }}{% endfor %}</div>
+</section>
+{% endblock %}

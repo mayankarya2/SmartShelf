@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, field, csrf, post_btn with context %}
+{% block title %}Staff accounts · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Staff accounts</h1><p>Admins manage everything. Librarians run the desk and catalogue.</p>{% endblock %}
+{% block content %}
+<div class="grid cols-form align-start">
+  <div class="card table-wrap"><table class="table"><thead><tr><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for u in rows %}<tr><td><strong>{{ u.username }}</strong>{% if u.id == me.id %} <span class="badge b-violet">You</span>{% endif %}<br><span class="muted small">Since {{ u.created_at|d }}</span></td>
+    <td>{% if u.id == me.id %}<span class="badge b-blue">{{ u.role|capitalize }}</span>{% else %}<form method="post" action="{{ url_for('admin.staff_role', uid=u.id) }}" class="row gap-s">{{ csrf() }}<select class="input sm" name="role" data-autosubmit><option value="librarian" {{ 'selected' if u.role == 'librarian' }}>Librarian</option><option value="admin" {{ 'selected' if u.role == 'admin' }}>Admin</option></select></form>{% endif %}</td>
+    <td>{% if u.is_active %}<span class="badge b-green">Active</span>{% else %}<span class="badge b-gray">Disabled</span>{% endif %}</td>
+    <td class="right">{% if u.id != me.id %}{{ post_btn(url_for('admin.staff_toggle', uid=u.id), 'Disable' if u.is_active else 'Enable', 'btn btn-soft btn-sm') }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" class="card card-pad stack"><h3>Add staff</h3>{{ csrf() }}
+    {{ field('Username', 'username', '', required=True, attrs='pattern="[A-Za-z0-9_]{3,30}"') }}{{ field('Temporary password', 'password', '', 'password', True, 'At least 6 characters', 'minlength="6" autocomplete="new-password"') }}
+    <label class="field"><span class="label">Role</span><select class="input" name="role"><option value="librarian">Librarian</option><option value="admin">Admin</option></select></label>
+    <button class="btn btn-primary">Create account</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, field, csrf, post_btn with context %}
+{% block title %}Categories · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Categories</h1><p>Subjects, shelf prefixes and colours used across the catalogue.</p>{% endblock %}
+{% block content %}
+<div class="grid cols-form align-start">
+  <div class="card list">
+  {% for c in rows %}
+    <div class="list-row">
+      <form method="post" class="row gap-s grow wrap">{{ csrf() }}<input type="hidden" name="id" value="{{ c.id }}">
+        <input type="color" name="color" value="{{ c.color }}" class="swatch" aria-label="Colour for {{ c.name }}">
+        <input class="input sm grow" name="name" value="{{ c.name }}" maxlength="60" aria-label="Name">
+        <input class="input sm w-80" name="prefix" value="{{ c.prefix }}" maxlength="4" aria-label="Shelf prefix">
+        <span class="muted small w-80">{{ c.titles }} title{{ 's' if c.titles != 1 }}</span>
+        <button class="btn btn-soft btn-sm">Save</button>
+      </form>
+      {% if not c.titles %}{{ post_btn(url_for('admin.category_delete', cid=c.id), '', 'btn btn-ghost btn-sm danger', 'Delete this category?', 'trash') }}{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <form method="post" class="card card-pad stack"><h3>Add a category</h3>{{ csrf() }}
+    {{ field('Name', 'name', '', required=True, attrs='maxlength="60"') }}{{ field('Shelf prefix', 'prefix', '', required=True, hint='2 to 4 letters, e.g. PH', attrs='maxlength="4"') }}
+    <label class="field"><span class="label">Colour</span><input type="color" name="color" value="#5B3DF5" class="swatch lg"></label>
+    <button class="btn btn-primary">Add category</button></form>
+</div>
+{% endblock %}

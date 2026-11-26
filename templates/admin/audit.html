@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import paging, empty with context %}
+{% block title %}Audit log · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Audit log</h1><p>Who did what, and when.</p>{% endblock %}
+{% block content %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap">{{ a.created_at|dt }}</td><td>{{ a.username or 'system' }}</td><td><span class="badge b-gray">{{ a.action|replace('_', ' ') }}</span></td><td>{{ a.detail }}</td></tr>
+{% else %}<tr><td colspan="4">{{ empty('log', 'Nothing logged yet', 'Actions appear here as staff use the console.') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ paging(pager) }}
+{% endblock %}

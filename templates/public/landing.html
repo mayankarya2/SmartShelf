@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, logo, csrf with context %}
+{% block title %}SmartShelf · The campus library that learns what you read{% endblock %}
+{% block body_class %}portal-public{% endblock %}
+{% block body %}
+<header class="p-header container">
+  <a class="brand" href="/">{{ logo(32) }}<span>SmartShelf</span></a>
+  <nav class="p-nav"><a href="#how">How borrowing works</a><a href="#portals">For students and staff</a><a href="#dna">Reading DNA</a></nav>
+  <div class="row gap-s"><button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode">{{ icon('moon', 18) }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Log in</a><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Join free</a></div>
+</header>
+
+<section class="hero container">
+  <div class="hero-copy">
+    <span class="pill">{{ icon('sparkles', 14) }} Search that forgives typos. Reading that learns your taste.</span>
+    <h1>Find it, request it, collect it. Your campus library in one tap.</h1>
+    <p class="lead">SmartShelf lets students search the whole catalogue, reserve a copy from their phone and walk in to a ready pickup pass. Librarians get a live desk, fines, analytics and restock alerts in one console.</p>
+    <div class="row gap"><a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start borrowing</a>
+      <a class="btn btn-soft btn-lg" href="{{ url_for('auth.login', portal='staff') }}">{{ icon('shield', 18) }}Staff sign in</a></div>
+    <dl class="hero-stats">
+      <div><dt>{{ stats.books }}</dt><dd>titles on the shelf</dd></div>
+      <div><dt>{{ stats.members }}</dt><dd>student members</dd></div>
+      <div><dt>{{ stats.loans }}</dt><dd>books borrowed so far</dd></div>
+    </dl>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="shelf">
+      {% for s in spines %}<i class="spine" style="background:{{ s.category_color }}"><span>{{ s.title[:28] }}</span></i>{% endfor %}
+    </div>
+    <div class="plank"></div>
+    <div class="float-card ticket"><small>Pickup pass</small><strong>SS-7K4Q9</strong>{{ barcode_svg('SS-7K4Q9', 34, 1, 3) }}<small>Hold ends in 31 h</small></div>
+    <div class="float-card match-card"><span class="match-ring">94%</span><span><strong>Smart Match</strong><small>You enjoy Computer Science</small></span></div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="container">
+    <h2>Borrowing takes four steps and no queue</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><h3>Search</h3><p>Type a title, author or ISBN. Even <em>“pythn crash”</em> finds Python Crash Course.</p></li>
+      <li><span class="step-n">2</span><h3>Request</h3><p>Press Borrow. A copy is held for you for 48 hours and you get a pickup pass with a barcode.</p></li>
+      <li><span class="step-n">3</span><h3>Collect</h3><p>Show the pass at the desk. The librarian scans it and your due date starts: 14 days.</p></li>
+      <li><span class="step-n">4</span><h3>Return or renew</h3><p>Renew twice from your phone. Late? Fines are Rs. 2 a day and always visible.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="container portals" id="portals">
+  <article class="card portal-card">
+    <span class="portal-ico t-violet">{{ icon('user', 22) }}</span><h3>For students</h3>
+    <ul class="ticks"><li>Typo-tolerant search with live suggestions</li><li>One-tap borrow requests and pickup passes</li><li>Waitlists, renewals, wishlist and reviews</li><li>Due-date alerts and a clear fines page</li><li>A digital library card with barcode</li><li>Suggest books the library should buy</li></ul>
+    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create student account</a>
+  </article>
+  <article class="card portal-card ink">
+    <span class="portal-ico t-amber">{{ icon('shield', 22) }}</span><h3>For librarians and admins</h3>
+    <ul class="ticks"><li>Circulation desk: scan a pass, issue and return in seconds</li><li>Live dashboard with trends and overdue list</li><li>Restock suggestions from real demand</li><li>Fines, waivers, reminders and member control</li><li>CSV import and export, announcements</li><li>Role-based access and a full audit log</li></ul>
+    <a class="btn btn-accent" href="{{ url_for('auth.login', portal='staff') }}">Open the staff console</a>
+  </article>
+</section>
+
+<section class="band dna-band" id="dna">
+  <div class="container dna-demo">
+    <div>
+      <span class="pill">{{ icon('sparkles', 14) }} Only on SmartShelf</span>
+      <h2>Reading DNA turns your borrowing into a profile you can be proud of</h2>
+      <p class="lead">Every loan, wishlist heart and review shapes a genre map. SmartShelf names your reading personality, tracks your weekly streak, awards badges and suggests books with a match score and a reason: “You enjoy Computer Science”, “4 readers of your books also borrowed this”.</p>
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Discover my Reading DNA</a>
+    </div>
+    <div class="card radar-card">
+      <div class="chart" data-type="radar" data-labels='["Computer Science","Software Eng.","Self Help","Science","Fiction","Business"]' data-values='[100,82,55,34,22,12]' data-color="#5B3DF5"></div>
+      <p class="center"><strong>The Code Whisperer</strong><br><span class="muted small">Level 4 · Chapter Chaser · 3-week streak</span></p>
+    </div>
+  </div>
+</section>
+
+<footer class="p-footer container"><span>SmartShelf · Scalable Digital Library Management System</span><span class="muted small">Built with Flask and SQLite/MySQL</span></footer>
+{% endblock %}

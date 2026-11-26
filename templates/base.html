@@ -1,0 +1,28 @@
+{% from "macros.html" import icon with context %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SmartShelf{% endblock %}</title>
+  <meta name="theme-color" content="#5B3DF5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}{% endblock %}
+<div class="toasts" id="toasts" aria-live="polite">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast t-{{ cat }}" role="status">
+    {{ icon({'success':'check','error':'alert','warning':'alert','info':'bell'}.get(cat, 'bell'), 18) }}
+    <span>{{ msg }}</span><button class="toast-x" aria-label="Dismiss">{{ icon('x', 14) }}</button>
+  </div>
+  {% endfor %}
+</div>
+<script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

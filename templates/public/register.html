@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, logo, field with context %}
+{% block title %}Join SmartShelf{% endblock %}
+{% block body_class %}portal-public auth-page{% endblock %}
+{% block body %}
+<div class="auth-wrap wide">
+  <aside class="auth-side">
+    <a class="brand light" href="/">{{ logo(32) }}<span>SmartShelf</span></a>
+    <div class="auth-quote"><h2>Tell us what you like. We will do the finding.</h2><p>Pick a few interests and your first Smart Match picks appear straight away. They sharpen with every book you borrow.</p></div>
+    <div class="mini-shelf" aria-hidden="true"><i style="background:#F59E0B"></i><i style="background:#12B386"></i><i style="background:#5B3DF5"></i><i style="background:#F0455A"></i><i style="background:#A855F7"></i><i style="background:#2F8CFF"></i><i style="background:#0EA5A4"></i><i style="background:#F59E0B"></i></div>
+  </aside>
+  <main class="auth-card">
+    <h1>Create your student account</h1>
+    <p class="muted">It takes a minute. You can borrow as soon as you log in.</p>
+    {% if error %}<div class="alert a-error">{{ icon('alert', 16) }}{{ error }}</div>{% endif %}
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ field('Full name', 'full_name', form.full_name, required=True, cls='span2') }}
+      {{ field('Username', 'username', form.username, required=True, hint='3 to 30 letters, digits or underscore', attrs='autocomplete="username" pattern="[A-Za-z0-9_]{3,30}"') }}
+      {{ field('Email', 'email', form.email, 'email') }}
+      {{ field('Enrollment number', 'enrollment_no', form.enrollment_no) }}
+      {{ field('Phone', 'phone', form.phone, 'tel') }}
+      {{ field('Department', 'department', form.department) }}
+      {{ field('Year of study', 'year_of_study', form.year_of_study, hint='For example: 2nd year') }}
+      {{ field('Password', 'password', '', 'password', True, 'At least 6 characters', 'autocomplete="new-password" minlength="6"') }}
+      {{ field('Confirm password', 'password2', '', 'password', True, attrs='autocomplete="new-password"') }}
+      <fieldset class="span2"><legend class="label">What do you like to read?</legend>
+        <div class="chips">{% for c in cats %}<label class="chip-check"><input type="checkbox" name="interests" value="{{ c.id }}" {{ 'checked' if c.id|string in form.interests }}><span>{{ c.name }}</span></label>{% endfor %}</div></fieldset>
+      <button class="btn btn-primary btn-lg span2">Create account</button>
+    </form>
+    <p class="small center">Already a member? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </main>
+</div>
+{% endblock %}

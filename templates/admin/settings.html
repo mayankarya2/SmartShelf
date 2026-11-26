@@ -1,0 +1,18 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import field, csrf with context %}
+{% block title %}Library rules · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Library rules</h1><p>Change policies without touching code. They apply to new loans straight away.</p>{% endblock %}
+{% block content %}
+<form method="post" class="card card-pad form-grid narrow">{{ csrf() }}
+  {{ field('Library name', 'library_name', S.library_name, required=True, cls='span2') }}
+  {{ field('Loan period (days)', 'loan_days', S.loan_days, 'number', True, attrs='min="1" max="90"') }}
+  {{ field('Books per student', 'max_loans', S.max_loans, 'number', True, 'Includes pickups waiting', 'min="1" max="20"') }}
+  {{ field('Fine per late day (Rs.)', 'fine_per_day', S.fine_per_day, 'number', True, attrs='min="0" max="500"') }}
+  {{ field('Pickup hold (hours)', 'hold_hours', S.hold_hours, 'number', True, 'How long a requested copy is kept', 'min="1" max="240"') }}
+  {{ field('Renewals allowed', 'max_renewals', S.max_renewals, 'number', True, attrs='min="0" max="10"') }}
+  {{ field('Days added per renewal', 'renew_days', S.renew_days, 'number', True, attrs='min="1" max="60"') }}
+  {{ field('Default monthly reading goal', 'default_goal', S.default_goal, 'number', True, 'For new members', 'min="1" max="30"') }}
+  {{ field('Low-stock level', 'low_stock', S.low_stock, 'number', True, 'Copies on shelf at or below this count as low', 'min="0" max="20"') }}
+  <button class="btn btn-primary span2">Save rules</button>
+</form>
+{% endblock %}

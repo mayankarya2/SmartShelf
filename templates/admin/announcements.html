@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, field, csrf, post_btn, empty with context %}
+{% block title %}Announcements · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Announcements</h1><p>Shown on every student’s home page.</p>{% endblock %}
+{% block content %}
+<div class="grid cols-form align-start">
+  <div class="stack">
+  {% for a in items %}<article class="card card-pad row between {{ 'dim' if not a.is_active }}"><div><strong>{{ a.title }}</strong><p class="muted">{{ a.body }}</p><span class="muted small">{{ a.created_at|ago }}{{ ' · hidden' if not a.is_active }}</span></div>
+    <div class="row gap-s">{{ post_btn(url_for('admin.announcement_toggle', aid=a.id), 'Hide' if a.is_active else 'Show', 'btn btn-soft btn-sm') }}{{ post_btn(url_for('admin.announcement_delete', aid=a.id), '', 'btn btn-ghost btn-sm danger', 'Delete this announcement?', 'trash') }}</div></article>
+  {% else %}{{ empty('megaphone', 'No announcements', 'Post opening hours, new arrivals or events.') }}{% endfor %}</div>
+  <form method="post" class="card card-pad stack"><h3>New announcement</h3>{{ csrf() }}
+    {{ field('Title', 'title', '', required=True, attrs='maxlength="150"') }}
+    <label class="field"><span class="label">Message<i class="req">*</i></span><textarea class="input" name="body" rows="4" maxlength="1000" required></textarea></label>
+    <label class="switch"><input type="checkbox" name="notify" value="1"><span class="track"></span><span>Also send as a notification to every student</span></label>
+    <button class="btn btn-primary">Publish</button></form>
+</div>
+{% endblock %}

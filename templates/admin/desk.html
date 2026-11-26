@@ -1,0 +1,46 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, status, post_btn, csrf, empty, cover with context %}
+{% block title %}Circulation desk · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Circulation desk</h1><p>Scan a pickup pass, issue or return a book in seconds.</p>{% endblock %}
+{% block content %}
+<section class="card card-pad desk-scan">
+  <form method="get" class="row gap grow">
+    <label class="scan-input">{{ icon('scan', 22) }}<input name="code" value="{{ code }}" placeholder="Scan or type a pickup code, e.g. SS-7K4Q9" autofocus autocomplete="off" maxlength="12"></label>
+    <button class="btn btn-primary btn-lg">Look up</button>
+  </form>
+  {% if looked_up %}
+    {% if found %}
+    <div class="found {{ 'ok' if found.status == 'requested' }}">
+      {{ cover(found, 'sm') }}
+      <div class="grow"><h3>{{ found.title }}</h3><p class="muted">{{ found.full_name }} ({{ member_code(found.mid) }}) · Shelf {{ found.shelf_location }}</p>
+        <p>{{ status(found.status) }} {% if found.status == 'requested' %}<span class="muted small">Hold ends {{ found.hold_until|dt }}</span>{% endif %}</p></div>
+      {% if found.status == 'requested' %}<div class="stack-s">{{ post_btn(url_for('admin.request_confirm', issue_id=found.id), 'Hand over and start loan', 'btn btn-primary', ico='check') }}{{ post_btn(url_for('admin.request_reject', issue_id=found.id), 'Decline', 'btn btn-ghost btn-sm', 'Decline this request?') }}</div>
+      {% else %}<span class="muted small">This code is no longer awaiting pickup.</span>{% endif %}
+    </div>
+    {% else %}<div class="alert a-error">{{ icon('alert', 16) }}No request found for “{{ code }}”. Check the code on the student’s pass.</div>{% endif %}
+  {% endif %}
+</section>
+
+<section class="grid cols-2 section align-start">
+  <form method="post" action="{{ url_for('admin.desk_issue') }}" class="card card-pad stack-s">{{ csrf() }}
+    <h3>Quick issue (walk-in)</h3><p class="muted small">Use the member ID from their library card and the book’s ISBN.</p>
+    <input class="input" name="member" placeholder="Member ID (SS00012), username or enrollment" required>
+    <input class="input" name="book" placeholder="Book ISBN or ID" required>
+    <button class="btn btn-primary">Issue book</button></form>
+  <form method="post" action="{{ url_for('admin.desk_return') }}" class="card card-pad stack-s">{{ csrf() }}
+    <h3>Quick return</h3><p class="muted small">Scan the book’s ISBN or type the loan ID. Fines are calculated automatically.</p>
+    <input class="input" name="token" placeholder="Book ISBN or loan ID" required>
+    <button class="btn btn-primary">Return book</button></form>
+</section>
+
+<section class="grid cols-2 section align-start">
+  <article class="card"><div class="card-head pad"><h3>Awaiting pickup <span class="count-pill">{{ pending|length }}</span></h3></div>
+    <div class="list">{% for p in pending %}<div class="list-row"><div class="grow"><strong>{{ p.title }}</strong><p class="muted small">{{ p.full_name }} · <a class="code sm" href="{{ url_for('admin.desk', code=p.pickup_code) }}">{{ p.pickup_code }}</a> · {{ p.hold_hours_left }} h left</p></div>
+      {{ post_btn(url_for('admin.request_confirm', issue_id=p.id), 'Hand over', 'btn btn-primary btn-sm') }}{{ post_btn(url_for('admin.request_reject', issue_id=p.id), '', 'btn btn-ghost btn-sm', 'Decline this request?', 'x') }}</div>
+    {% else %}{{ empty('inbox', 'No pickups waiting', 'Student requests will appear here.') }}{% endfor %}</div></article>
+  <article class="card"><div class="card-head pad"><h3>Due today or overdue <span class="count-pill">{{ due|length }}</span></h3></div>
+    <div class="list">{% for l in due %}<div class="list-row"><div class="grow"><strong>{{ l.title }}</strong><p class="muted small">{{ l.full_name }} · {% if l.days_left < 0 %}{{ -l.days_left }} days late · Rs. {{ l.running_fine }}{% else %}due today{% endif %}</p></div>
+      {{ post_btn(url_for('admin.loan_return', issue_id=l.id), 'Return', 'btn btn-soft btn-sm') }}{{ post_btn(url_for('admin.loan_remind', issue_id=l.id), '', 'btn btn-ghost btn-sm', None, 'bell') }}</div>
+    {% else %}{{ empty('check', 'Nothing due', 'No book is due today or late.') }}{% endfor %}</div></article>
+</section>
+{% endblock %}

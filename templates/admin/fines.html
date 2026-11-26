@@ -1,0 +1,14 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, stat, post_btn, empty with context %}
+{% block title %}Fines · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Fines</h1><p>Rs. {{ S.fine_per_day }} per day late. Unpaid fines block further borrowing.</p>{% endblock %}
+{% block content %}
+<section class="grid cols-3">{{ stat('Unpaid', 'Rs. ' ~ totals.unpaid, 'wallet', 'rose') }}{{ stat('Collected', 'Rs. ' ~ totals.paid, 'check', 'mint') }}{{ stat('Waived', 'Rs. ' ~ totals.waived, 'heart', 'sky') }}</section>
+<div class="toolbar section"><div class="tabs flat">{% for k, v in {'unpaid':'Unpaid','paid':'Paid','waived':'Waived','all':'All'}.items() %}<a class="{{ 'on' if status == k }}" href="{{ qs(status=k) }}">{{ v }}</a>{% endfor %}</div>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='fines') }}">{{ icon('download', 15) }}Export</a></div>
+<div class="card table-wrap"><table class="table"><thead><tr><th>Member</th><th>Book</th><th>Due</th><th>Returned</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for f in rows %}<tr><td><a href="{{ url_for('admin.member_detail', member_id=f.mid) }}">{{ f.full_name }}</a></td><td>{{ f.title }}</td><td>{{ f.due_date|d }}</td><td>{{ f.return_date|d }}</td><td><strong>Rs. {{ f.amount }}</strong></td>
+    <td>{% if f.paid %}<span class="badge b-green">Paid</span>{% elif f.waived %}<span class="badge b-gray">Waived</span>{% else %}<span class="badge b-red">Unpaid</span>{% endif %}</td>
+    <td class="right nowrap">{% if not f.paid and not f.waived %}{{ post_btn(url_for('admin.fine_pay', fine_id=f.id), 'Mark paid', 'btn btn-primary btn-sm', ico='check') }}{% if me.role == 'admin' %}{{ post_btn(url_for('admin.fine_waive', fine_id=f.id), 'Waive', 'btn btn-ghost btn-sm', 'Waive this fine?') }}{% endif %}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7">{{ empty('wallet', 'No fines here', 'Nothing matches this filter.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

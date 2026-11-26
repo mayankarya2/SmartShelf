@@ -1,0 +1,79 @@
+{% macro icon(name, size=18, cls='') -%}
+<svg class="ico {{ cls }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS[name] }}</svg>
+{%- endmacro %}
+
+{% macro logo(size=30) -%}
+<svg class="logo" width="{{ size }}" height="{{ size }}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--primary)"/><rect x="7" y="8" width="5" height="16" rx="1.2" fill="#fff"/><rect x="13.5" y="6" width="5" height="18" rx="1.2" fill="var(--accent)"/><rect x="20" y="9" width="5" height="15" rx="1.2" fill="#fff" opacity=".8" transform="rotate(8 22 16)"/><rect x="5" y="25" width="22" height="2" rx="1" fill="#fff" opacity=".9"/></svg>
+{%- endmacro %}
+
+{% macro cover(b, size='md') -%}
+<div class="cover cover-{{ size }}" style="{{ cover_style(b) }}">
+  {% if b.cover_url %}<img src="{{ b.cover_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+  <div class="cover-in"><span class="cover-title">{{ b.title }}</span><span class="cover-author">{{ b.author }}</span></div>
+</div>
+{%- endmacro %}
+
+{% macro stars(v, count=None) -%}
+<span class="rating" title="{{ '%.1f' % v }} out of 5"><span class="stars" style="--v:{{ (v / 5 * 100)|round(0) }}%">★★★★★</span>{% if count is not none %}<span class="muted small">{% if count %}{{ '%.1f' % v }} ({{ count }}){% else %}No reviews{% endif %}</span>{% endif %}</span>
+{%- endmacro %}
+
+{% macro avail(b) -%}
+{% if b.available_copies > 0 %}<span class="badge b-green"><i class="dot"></i>{{ b.available_copies }} of {{ b.total_copies }} available</span>
+{% else %}<span class="badge b-red"><i class="dot"></i>All copies out</span>{% endif %}
+{%- endmacro %}
+
+{% macro status(s) -%}
+{% set tone = {'issued':'b-blue','overdue':'b-red','requested':'b-amber','returned':'b-green','cancelled':'b-gray','expired':'b-gray','active':'b-green','suspended':'b-red','pending':'b-amber','approved':'b-green','ordered':'b-blue','rejected':'b-gray','waiting':'b-amber','notified':'b-green'}[s] or 'b-gray' %}
+<span class="badge {{ tone }}">{{ {'issued':'On loan','requested':'Awaiting pickup'}.get(s, s|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro paging(p) -%}
+{% if p.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if p.has_prev %}<a class="btn btn-soft btn-sm" href="{{ page_url(p.page - 1) }}">Previous</a>{% else %}<span></span>{% endif %}
+  <span class="muted small">Page {{ p.page }} of {{ p.pages }} · {{ p.total }} results</span>
+  {% if p.has_next %}<a class="btn btn-soft btn-sm" href="{{ page_url(p.page + 1) }}">Next</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty(ico, title, text, href=None, cta=None) -%}
+<div class="empty"><div class="empty-ico">{{ icon(ico, 26) }}</div><h3>{{ title }}</h3><p class="muted">{{ text }}</p>{% if href %}<a class="btn btn-primary btn-sm" href="{{ href }}">{{ cta }}</a>{% endif %}</div>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro post_btn(url, label, cls='btn btn-soft btn-sm', confirm=None, ico=None, next=None) -%}
+<form method="post" action="{{ url }}" class="inline">{{ csrf() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="{{ cls }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>{% if ico %}{{ icon(ico, 15) }}{% endif %}{{ label }}</button></form>
+{%- endmacro %}
+
+{% macro heart(b, wished) -%}
+<button class="heart {{ 'on' if b.id in wished }}" data-wish="{{ url_for('student.wishlist_toggle', book_id=b.id) }}" aria-label="Save to wishlist" aria-pressed="{{ 'true' if b.id in wished else 'false' }}">{{ icon('heart', 17) }}</button>
+{%- endmacro %}
+
+{% macro book_card(b, wished) -%}
+<article class="book-card">
+  <a class="book-card-cover" href="{{ url_for('student.book', book_id=b.id) }}">{{ cover(b) }}{% if b.match %}<span class="match">{{ b.match }}% match</span>{% endif %}</a>
+  {{ heart(b, wished) }}
+  <div class="book-card-body">
+    <span class="tag" style="--c:{{ b.category_color }}">{{ b.category }}</span>
+    <h3><a href="{{ url_for('student.book', book_id=b.id) }}">{{ b.title }}</a></h3>
+    <p class="muted small">{{ b.author }}</p>
+    {% if b.why %}<p class="why">{{ icon('sparkles', 13) }} {{ b.why[0] }}</p>{% else %}{{ stars(b.avg_rating, b.review_count) }}{% endif %}
+    <div class="book-card-foot">{{ avail(b) }}</div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro field(label, name, value='', type='text', required=False, hint=None, attrs='', cls='') -%}
+<label class="field {{ cls }}"><span class="label">{{ label }}{% if required %}<i class="req">*</i>{% endif %}</span>
+  <input class="input" type="{{ type }}" name="{{ name }}" value="{{ value if value is not none else '' }}" {{ 'required' if required }} {{ attrs|safe }}>
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}</label>
+{%- endmacro %}
+
+{% macro stat(label, value, ico, tone='violet', hint=None, href=None) -%}
+<{{ 'a href="' ~ href ~ '"' if href else 'div' }} class="stat t-{{ tone }}">
+  <span class="stat-ico">{{ icon(ico, 20) }}</span>
+  <span class="stat-body"><span class="stat-value">{{ value }}</span><span class="stat-label">{{ label }}</span>{% if hint %}<span class="stat-hint">{{ hint }}</span>{% endif %}</span>
+</{{ 'a' if href else 'div' }}>
+{%- endmacro %}

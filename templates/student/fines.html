@@ -1,0 +1,16 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, empty, stat with context %}
+{% block title %}Fines · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Fines</h1><p class="muted">Rs. {{ S.fine_per_day }} for every day a book is kept past its due date.</p></div></div>
+<section class="grid cols-3">
+  {{ stat('Unpaid now', 'Rs. ' ~ unpaid, 'wallet', 'rose' if unpaid else 'mint', 'Pay at the library desk' if unpaid else 'Nothing to pay') }}
+  {{ stat('Building up on overdue books', 'Rs. ' ~ running, 'clock', 'amber', 'Added when you return them') }}
+  {{ stat('Borrowing status', 'Blocked' if unpaid else 'Open', 'shield', 'rose' if unpaid else 'mint', 'Clear fines to borrow again' if unpaid else 'You can borrow') }}
+</section>
+<div class="card table-wrap section"><table class="table">
+  <thead><tr><th>Book</th><th>Due</th><th>Returned</th><th>Amount</th><th>Status</th></tr></thead>
+  <tbody>{% for f in fines %}<tr><td><strong>{{ f.title }}</strong></td><td>{{ f.due_date|d }}</td><td>{{ f.return_date|d }}</td><td>Rs. {{ f.amount }}</td>
+    <td>{% if f.paid %}<span class="badge b-green">Paid {{ f.paid_on|d }}</span>{% elif f.waived %}<span class="badge b-gray">Waived</span>{% else %}<span class="badge b-red">Unpaid</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5">{{ empty('check', 'No fines. Nicely done.', 'Return books on time and this page stays empty.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, avail, paging, empty, post_btn, csrf with context %}
+{% block title %}Books · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Books</h1><p>{{ res.pager.total }} title{{ 's' if res.pager.total != 1 }} in the catalogue.</p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="row gap-s wrap grow">
+    <label class="inline-search">{{ icon('search', 16) }}<input name="q" value="{{ q }}" placeholder="Title, author, ISBN (typos are fine)" maxlength="100"></label>
+    <select class="input sm" name="category" data-autosubmit><option value="">All subjects</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+    <select class="input sm" name="stock" data-autosubmit><option value="">Any stock</option><option value="low" {{ 'selected' if stock == 'low' }}>Low stock</option><option value="out" {{ 'selected' if stock == 'out' }}>All copies out</option></select>
+    <button class="btn btn-soft btn-sm">Filter</button>
+  </form>
+  <div class="row gap-s">
+    <details class="dropdown"><summary class="btn btn-soft btn-sm">{{ icon('upload', 15) }}Import CSV</summary>
+      <form method="post" action="{{ url_for('admin.book_import') }}" enctype="multipart/form-data" class="pop stack-s">{{ csrf() }}
+        <p class="small muted">Columns: isbn, title, author, category, total_copies, publisher, pub_year, pages, language, shelf_location, description.</p>
+        <input type="file" name="file" accept=".csv" required><button class="btn btn-primary btn-sm">Import</button></form></details>
+    <a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='books') }}">{{ icon('download', 15) }}Export</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin.book_new') }}">{{ icon('plus', 15) }}Add book</a>
+  </div>
+</div>
+{% if res.fuzzy %}<div class="alert a-info">{{ icon('sparkles', 16) }}<span>No exact match for “{{ q }}”. Showing the closest titles.</span></div>{% endif %}
+<div class="card table-wrap"><table class="table">
+  <thead><tr><th>Title</th><th>Category</th><th>ISBN</th><th>Shelf</th><th>Copies</th><th></th></tr></thead>
+  <tbody>{% for b in res.books %}<tr>
+    <td><strong>{{ b.title }}</strong><br><span class="muted small">{{ b.author }}</span></td>
+    <td><span class="tag" style="--c:{{ b.category_color }}">{{ b.category }}</span></td><td class="mono">{{ b.isbn }}</td><td>{{ b.shelf_location }}</td><td>{{ avail(b) }}</td>
+    <td class="right nowrap"><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.book_edit', book_id=b.id) }}">{{ icon('edit', 15) }}Edit</a>
+      {{ post_btn(url_for('admin.book_delete', book_id=b.id), '', 'btn btn-ghost btn-sm danger', 'Delete “' ~ b.title ~ '”? This cannot be undone.', 'trash') }}</td></tr>
+  {% else %}<tr><td colspan="6">{{ empty('book', 'No books found', 'Try different words or add a new book.', url_for('admin.book_new'), 'Add book') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ paging(res.pager) }}
+{% endblock %}

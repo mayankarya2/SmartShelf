@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, status as sbadge, paging, post_btn, empty with context %}
+{% block title %}Loans · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Loans</h1><p>Every request, loan and return.</p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div class="tabs flat">{% for k, v in {'active':'On loan','overdue':'Overdue','requested':'Awaiting pickup','returned':'Returned','closed':'Cancelled','all':'All'}.items() %}<a class="{{ 'on' if status == k }}" href="{{ qs(status=k, q=q) }}">{{ v }}</a>{% endfor %}</div>
+  <form method="get" class="row gap-s"><input type="hidden" name="status" value="{{ status }}"><label class="inline-search">{{ icon('search', 16) }}<input name="q" value="{{ q }}" placeholder="Member, book or ISBN" maxlength="60"></label><a class="btn btn-soft btn-sm" href="{{ url_for('admin.export', kind='loans') }}">{{ icon('download', 15) }}Export</a></form>
+</div>
+<div class="card table-wrap"><table class="table">
+  <thead><tr><th>#</th><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for l in rows %}<tr>
+    <td class="muted">{{ l.id }}</td><td><strong>{{ l.title }}</strong><br><span class="muted small mono">{{ l.isbn }}</span></td>
+    <td><a href="{{ url_for('admin.member_detail', member_id=l.mid) }}">{{ l.full_name }}</a></td><td>{{ l.issue_date|d }}</td>
+    <td>{{ l.due_date|d }}{% if l.is_overdue %}<br><span class="badge b-red">{{ -l.days_left }}d late · Rs. {{ l.running_fine }}</span>{% endif %}</td><td>{{ sbadge(l.status) }}</td>
+    <td class="right nowrap">
+      {% if l.status in ('issued','overdue') %}{{ post_btn(url_for('admin.loan_return', issue_id=l.id), 'Return', 'btn btn-primary btn-sm', next=request.full_path) }}
+        {% if l.status == 'issued' %}{{ post_btn(url_for('admin.loan_renew', issue_id=l.id), '', 'btn btn-ghost btn-sm', None, 'refresh', next=request.full_path) }}{% endif %}
+        {{ post_btn(url_for('admin.loan_remind', issue_id=l.id), '', 'btn btn-ghost btn-sm', None, 'bell', next=request.full_path) }}
+      {% elif l.status == 'requested' %}{{ post_btn(url_for('admin.request_confirm', issue_id=l.id), 'Hand over', 'btn btn-primary btn-sm') }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7">{{ empty('refresh', 'No loans here', 'Change the filter or search to see more.') }}</td></tr>{% endfor %}</tbody></table></div>
+{{ paging(pager) }}
+{% endblock %}

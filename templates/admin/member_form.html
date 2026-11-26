@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import field, csrf with context %}
+{% block title %}Add member · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Add a member</h1><p>Creates a student login. Ask them to change the password after the first sign-in.</p>{% endblock %}
+{% block content %}
+<form method="post" class="card card-pad form-grid narrow">
+  {{ csrf() }}
+  {{ field('Full name', 'full_name', form.full_name, required=True, cls='span2') }}
+  {{ field('Username', 'username', form.username, required=True, attrs='pattern="[A-Za-z0-9_]{3,30}"') }}
+  {{ field('Temporary password', 'password', form.password, 'password', True, 'At least 6 characters', 'minlength="6" autocomplete="new-password"') }}
+  {{ field('Email', 'email', form.email, 'email') }}{{ field('Phone', 'phone', form.phone, 'tel') }}
+  {{ field('Enrollment number', 'enrollment_no', form.enrollment_no) }}{{ field('Department', 'department', form.department) }}
+  {{ field('Year of study', 'year_of_study', form.year_of_study, cls='span2') }}
+  <fieldset class="span2"><legend class="label">Interests (optional)</legend><div class="chips">{% for c in cats %}<label class="chip-check"><input type="checkbox" name="interests" value="{{ c.id }}" {{ 'checked' if c.id|string in form.interests }}><span>{{ c.name }}</span></label>{% endfor %}</div></fieldset>
+  <div class="span2 row gap"><button class="btn btn-primary">Create member</button><a class="btn btn-ghost" href="{{ url_for('admin.members') }}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "student/layout.html" %}
+{% from "macros.html" import icon, cover, status, empty, post_btn with context %}
+{% block title %}My books · SmartShelf{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My books</h1><p class="muted">Everything you have borrowed, requested or are waiting for.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('student.discover') }}">{{ icon('plus', 16) }}Borrow another</a></div>
+{% if unpaid %}<div class="alert a-warn">{{ icon('wallet', 16) }}<span>You have an unpaid fine of <strong>Rs. {{ unpaid }}</strong>. Pay at the library desk to borrow again. <a href="{{ url_for('student.fines') }}">View fines</a></span></div>{% endif %}
+
+<div class="tabs" role="tablist">
+  <a class="{{ 'on' if tab == 'reading' }}" href="?tab=reading">Reading now<i>{{ reading|length }}</i></a>
+  <a class="{{ 'on' if tab == 'pickup' }}" href="?tab=pickup">Awaiting pickup<i>{{ pickups|length }}</i></a>
+  <a class="{{ 'on' if tab == 'waitlist' }}" href="?tab=waitlist">Waitlist<i>{{ waits|length }}</i></a>
+  <a class="{{ 'on' if tab == 'history' }}" href="?tab=history">History</a>
+</div>
+
+{% if tab == 'reading' %}
+  {% for l in reading %}
+  <article class="card row-card {{ 'is-late' if l.is_overdue }}">
+    <a href="{{ url_for('student.book', book_id=l.book_id) }}">{{ cover(l, 'sm') }}</a>
+    <div class="grow">
+      <div class="row gap-s wrap"><h3><a href="{{ url_for('student.book', book_id=l.book_id) }}">{{ l.title }}</a></h3>{{ status(l.status) }}</div>
+      <p class="muted small">{{ l.author }} · Issued {{ l.issue_date|d }} · Shelf {{ l.shelf_location }}</p>
+      <div class="progress {{ 'red' if l.is_overdue }}"><i style="width:{{ 100 if l.is_overdue else l.progress }}%"></i></div>
+      <p class="due {{ 'late' if l.is_overdue }}">{% if l.is_overdue %}Overdue by {{ -l.days_left }} day{{ 's' if l.days_left != -1 }}. Fine so far Rs. {{ l.running_fine }}. Return it to the desk.
+        {% else %}{{ 'Due today' if l.days_left == 0 else 'Due in ' ~ l.days_left ~ ' day' ~ ('s' if l.days_left != 1 else '') }} · {{ l.due_date|d }}{% endif %}</p>
+    </div>
+    <div class="stack-s right-col">
+      {% if l.status == 'issued' %}
+        {% if l.renewals_left %}{{ post_btn(url_for('student.renew', issue_id=l.id), 'Renew +' ~ S.renew_days ~ ' days', 'btn btn-soft btn-sm', ico='refresh') }}<span class="muted small">{{ l.renewals_left }} renewal{{ 's' if l.renewals_left != 1 }} left</span>
+        {% else %}<span class="muted small">No renewals left</span>{% endif %}
+      {% endif %}
+    </div>
+  </article>
+  {% else %}{{ empty('book', 'No books on loan', 'Your borrowed books show up here with their due dates.', url_for('student.discover'), 'Browse books') }}{% endfor %}
+
+{% elif tab == 'pickup' %}
+  {% for p in pickups %}
+  <article class="card row-card">
+    {{ cover(p, 'sm') }}
+    <div class="grow"><div class="row gap-s wrap"><h3>{{ p.title }}</h3>{{ status('requested') }}</div>
+      <p class="muted small">{{ p.author }} · Shelf {{ p.shelf_location }}</p>
+      <p class="code-line"><span class="code">{{ p.pickup_code }}</span><span class="muted small">Hold ends {{ p.hold_until|dt }} ({{ p.hold_hours_left }} h left)</span></p></div>
+    <div class="stack-s right-col"><a class="btn btn-primary btn-sm" href="{{ url_for('student.pickup_pass', issue_id=p.id) }}">{{ icon('scan', 15) }}Show pass</a>
+      {{ post_btn(url_for('student.cancel', issue_id=p.id), 'Cancel request', 'btn btn-ghost btn-sm', 'Cancel this request? The copy goes back on the shelf.') }}</div>
+  </article>
+  {% else %}{{ empty('scan', 'No pickups waiting', 'When you press Borrow on a book, your pickup pass appears here.', url_for('student.discover'), 'Find a book') }}{% endfor %}
+
+{% elif tab == 'waitlist' %}
+  {% for w in waits %}
+  <article class="card row-card">
+    {{ cover({'title': w.title, 'author': w.author, 'category_color': w.category_color}, 'sm') }}
+    <div class="grow"><h3><a href="{{ url_for('student.book', book_id=w.book_id) }}">{{ w.title }}</a></h3><p class="muted small">{{ w.author }}</p>
+      {% if w.available_copies > 0 %}<p class="badge b-green">A copy is available now. Request it before someone else does.</p>{% else %}<p class="badge b-amber">You are number {{ w.position }} in the queue</p>{% endif %}</div>
+    <div class="stack-s right-col">{% if w.available_copies > 0 %}<a class="btn btn-primary btn-sm" href="{{ url_for('student.book', book_id=w.book_id) }}">Borrow now</a>{% endif %}
+      {{ post_btn(url_for('student.waitlist_leave', res_id=w.id), 'Leave', 'btn btn-ghost btn-sm') }}</div>
+  </article>
+  {% else %}{{ empty('clock', 'Not waiting for anything', 'If a book is out, join its waitlist and we will notify you when a copy returns.') }}{% endfor %}
+
+{% else %}
+  <div class="card table-wrap"><table class="table">
+    <thead><tr><th>Book</th><th>Borrowed</th><th>Returned</th><th>Result</th><th></th></tr></thead>
+    <tbody>{% for h in history %}<tr>
+      <td><a href="{{ url_for('student.book', book_id=h.book_id) }}"><strong>{{ h.title }}</strong></a><br><span class="muted small">{{ h.author }}</span></td>
+      <td>{{ h.issue_date|d }}</td><td>{{ h.return_date|d }}</td>
+      <td>{% if h.status != 'returned' %}{{ status(h.status) }}{% elif h.fine %}<span class="badge b-red">Fine Rs. {{ h.fine }}{{ ' · paid' if h.fine_paid }}{{ ' · waived' if h.fine_waived }}</span>{% else %}<span class="badge b-green">On time</span>{% endif %}</td>
+      <td class="right">{% if h.status == 'returned' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('student.book', book_id=h.book_id) }}#reviews">Review</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5">{{ empty('book', 'No history yet', 'Returned books will be listed here.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

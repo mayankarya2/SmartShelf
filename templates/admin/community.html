@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}
+{% from "macros.html" import icon, status as sbadge, stars, post_btn, csrf, empty with context %}
+{% block title %}Requests and reviews · SmartShelf Staff{% endblock %}
+{% block heading %}<h1>Requests and reviews</h1><p>What students are asking for and saying.</p>{% endblock %}
+{% block content %}
+<div class="tabs"><a class="{{ 'on' if tab == 'suggestions' }}" href="?tab=suggestions">Book suggestions<i>{{ suggestions|selectattr('status', 'equalto', 'pending')|list|length }}</i></a>
+  <a class="{{ 'on' if tab == 'waitlist' }}" href="?tab=waitlist">Waitlists<i>{{ waits|length }}</i></a><a class="{{ 'on' if tab == 'reviews' }}" href="?tab=reviews">Reviews</a></div>
+
+{% if tab == 'suggestions' %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>Book</th><th>Requested by</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>
+{% for s in suggestions %}<tr><td><strong>{{ s.title }}</strong><br><span class="muted small">{{ s.author }}</span></td><td>{{ s.full_name }}<br><span class="muted small">{{ s.created_at|ago }}</span></td><td class="wrap-text">{{ s.reason or '-' }}</td><td>{{ sbadge(s.status) }}</td>
+  <td class="right nowrap">{% if s.status == 'pending' %}
+    <form method="post" action="{{ url_for('admin.suggestion_update', sid=s.id) }}" class="inline row gap-s">{{ csrf() }}<button class="btn btn-primary btn-sm" name="status" value="ordered">Order it</button><button class="btn btn-soft btn-sm" name="status" value="approved">Approve</button><button class="btn btn-ghost btn-sm" name="status" value="rejected">Decline</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">{{ empty('message', 'No suggestions yet', 'Students can suggest books from their portal.') }}</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif tab == 'waitlist' %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>Book</th><th>Waiting student</th><th>Since</th><th>Copies on shelf</th><th>Status</th></tr></thead><tbody>
+{% for w in waits %}<tr><td><strong>{{ w.title }}</strong></td><td>{{ w.full_name }}</td><td>{{ w.created_at|ago }}</td><td>{{ w.available_copies }}</td><td>{{ sbadge(w.status) }}</td></tr>
+{% else %}<tr><td colspan="5">{{ empty('clock', 'No one is waiting', 'When a book is out, students can join its waitlist.') }}</td></tr>{% endfor %}</tbody></table></div>
+
+{% else %}
+<div class="card table-wrap"><table class="table"><thead><tr><th>Book</th><th>Student</th><th>Rating</th><th>Review</th><th></th></tr></thead><tbody>
+{% for r in reviews %}<tr><td><strong>{{ r.title }}</strong></td><td>{{ r.full_name }}</td><td>{{ stars(r.rating) }}</td><td class="wrap-text">{{ r.body or '-' }}</td><td class="right">{{ post_btn(url_for('admin.review_delete', rid=r.id), '', 'btn btn-ghost btn-sm danger', 'Remove this review?', 'trash') }}</td></tr>
+{% else %}<tr><td colspan="5">{{ empty('star', 'No reviews yet', 'Reviews from verified borrowers show here.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
